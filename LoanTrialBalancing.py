@@ -8,7 +8,6 @@ from openpyxl.styles import Font,PatternFill,Border, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.comments import Comment
 import pymysql
-#import pandas as pd
 import mysql.connector
 import re
 
@@ -43,12 +42,15 @@ wb = openpyxl.load_workbook("Template.xlsx")
 
  # Center-align the content of the cell
 alignment = Alignment(horizontal='center', vertical='center')
+alignment_with_wrap = Alignment(horizontal='center', vertical='center',wrap_text=True)
 
 #greyout some rows 
 # Define the grey fill style
 grey_fill = PatternFill(start_color="D3D3D3", end_color="D3D3D3", fill_type="lightGray")
 
 grey_fill_excptn_area = PatternFill(start_color="d4ebf2", end_color="d4ebf2", fill_type="solid")
+
+green_fill = PatternFill(start_color="D3D3D3", end_color="D3D3D3", fill_type="lightUp")
 
 #define default value
 def defaultvalue(x):
@@ -95,8 +97,11 @@ thin_border = Border(
 #display working directory
 print(os.getcwd())
 
+# Apply bold formatting to the cell
+bold_font = Font(bold=True)
 
 formattingAmount = keys['formatt']
+font_size = Font(size=50)
 #define custant 
 NETVAR= keys['variance']
 
@@ -108,7 +113,7 @@ author = keys['authorComment']
 comment = Comment(comment_text,author)
 
 # Add the comment to the cell
-sheetname['H4'].comment = comment
+sheetname['E4'].comment = comment
 
 
 
@@ -116,15 +121,22 @@ print("Number format parttern --> "+formattingAmount)
 
 #set the headers 
 #merge cells 
-sheetname.merge_cells("A2:H2")
+sheetname.merge_cells("A2:G2")
  #set title 
+cell2 = sheetname['A2']
+cell2.font = Font(name="Aptos Narrow", size=20)
+
 sheetname['A2'] = "Loan Conversion balance Sheet" 
+sheetname.row_dimensions[2].height = 30
+ # Center-align the content of the cell
+sheetname['A2'].alignment = alignment
+ 
 
 # Define the range of cells to apply borders
-cell_range = sheetname['A2:H2']
+cell_range = sheetname['A2:G2']
 
 # Apply the border to each cell in the range
-for row in sheetname['A7:H7']:
+for row in sheetname['A7:G7']:
     for cell in row:
         cell.border = thin_border
         cell.fill = grey_fill
@@ -134,401 +146,194 @@ for row in cell_range:
     for cell in row:
         cell.fill = grey_fill
 
-
-# Center-align the content of the cell
-sheetname['A2'].alignment = Alignment(horizontal='center', vertical='center')
-
-# Apply bold formatting to the cell
-bold_font = Font(bold=True)
-sheetname['A2'].font = bold_font
-
-
+sheetname.row_dimensions[3].height = 25
+sheetname.row_dimensions[5].height = 25
+sheetname.row_dimensions[6].height = 25
 
  #set parameters 
 sheetname['A3'] = "CLIENT NAME:"
-sheetname['C3'] = keys['clientname']  
-sheetname['E3'] = "CONVERSION/TAPE DATE:" 
-sheetname['F3']=keys['conversiondate']
-sheetname['E4'] = "ACCRUED THROUGH DATE:" 
-sheetname['F4']=keys['accruedthrough']
+sheetname['B3'] = keys['clientname']  
+sheetname['D3'] = "CONVERSION/TAPE DATE:" 
+sheetname['G3']=keys['conversiondate']
+sheetname['D4'] = "ACCRUED THROUGH DATE:" 
+sheetname['G4']=keys['accruedthrough']
 
  
 
 sheetname['A5'] = "BALANCED BY:" 
-sheetname['C5']=keys['balancedby']
-sheetname['A6']= "MANAGER BRANCH:" 
-sheetname['C6']=keys['branch']
+sheetname['B5']=keys['balancedby']
+if keys['ismerger'] == "Y":
+    sheetname['A6']= "MANAGER BRANCH:" 
+    sheetname['B6']=keys['branch']
 
 
-sheetname['C6'].font = bold_font
+sheetname['B6'].font = bold_font
 
 sheetname['A7'] = "ITEM/TASK"  
 sheetname['A7'].font = bold_font
 sheetname['A7'].alignment = alignment
 #Setting dmpdsts
 #merge cells 
-sheetname.merge_cells("C7:D7")
-sheetname['C7'] = "CURRENT SYSTEM" 
-sheetname['C7'].font = bold_font
+sheetname.merge_cells("B7:C7")
+sheetname['B7'] = "CURRENT SYSTEM" 
+sheetname['B7'].font = bold_font
 
-sheetname['C7'].alignment = alignment
+sheetname['B7'].alignment = alignment
 
 
 #Setting DNA
 #merge cells 
-sheetname.merge_cells("E7:F7")
-sheetname['E7'] = "DNA SYSTEM" 
-sheetname['E7'].font = bold_font
+sheetname.merge_cells("D7:E7")
+sheetname['D7'] = "DNA SYSTEM" 
+sheetname['D7'].font = bold_font
 # Center-align the content of the cell
-sheetname['E7'].alignment = alignment
+sheetname['D7'].alignment = alignment
  
  #Setting Variance
  #merge cells 
-sheetname.merge_cells("G7:H7")
-sheetname['G7'] = "VARIANCES- SEE EXPLANATIONS BELOW" 
-sheetname['G7'].font = bold_font
+sheetname.merge_cells("F7:G7")
+sheetname['F7'] = "VARIANCES- SEE EXPLANATIONS BELOW" 
+sheetname['F7'].font = bold_font
 # Center-align the content of the cell
-sheetname['G7'].alignment = alignment
-
+sheetname['F7'].alignment = alignment_with_wrap
+sheetname.row_dimensions[7].height = 35
 
  
 list_with_variance={}
-tRow = 8
- 
-sheetname[f'A{tRow}'] = "Principal Balance"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(1)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}"
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['PRINCIPALBALANCE'] = f'H{tRow}'
+tRow = 8 
 
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border   
+def creating_the_template(p_tRow,p_bal_type,p_cml,p_cns, p_mtg,P_position,P_format,P_bal_type_key,p_top_border):
+    sheetname[f'A{p_tRow}'] = p_bal_type
+    sheetname[f'D{p_tRow}'] = p_cml
+    sheetname[f'D{p_tRow+1}'] = p_cns
+    sheetname[f'D{p_tRow+2}'] = p_mtg
+    sheetname[f'F{p_tRow}'] = P_position
+    sheetname[f'G{p_tRow}'] = f"=C{p_tRow}+C{p_tRow+1}+C{p_tRow+2}-E{p_tRow}-E{p_tRow+1}-E{p_tRow+2}"
+    #format currency
+    sheetname[f'G{p_tRow}'].number_format = P_format 
+    list_with_variance[P_bal_type_key] = f'G{p_tRow}'
+    #border the line 
+    for prow in sheetname[f'A{p_tRow}:G{p_tRow}']:
+        for top_cell in prow:
+            top_cell.border = p_top_border  
+
+def creating_the_template_amrt(p_tRow,p_bal_type,p_amrt, P_position,P_format,P_bal_type_key,p_top_border):
+    sheetname[f'A{p_tRow}'] = p_bal_type
+    sheetname[f'D{p_tRow}'] = p_amrt 
+    sheetname[f'F{p_tRow}'] = P_position
+    sheetname[f'G{p_tRow}'] = f"=C{p_tRow}+C{p_tRow+1}+C{p_tRow+2}-E{p_tRow}-E{p_tRow+1}-E{p_tRow+2}" 
+    #format currency
+    sheetname[f'G{p_tRow}'].number_format = P_format 
+    list_with_variance[P_bal_type_key] = f'G{p_tRow}'
+    #border the line 
+    for p_row in sheetname[f'A{p_tRow}:G{p_tRow}']:
+        for armt_top_cell in p_row:
+            armt_top_cell.border = p_top_border 
+
+creating_the_template(tRow,"Principal Balance","CM_TRIAL","CN_TRIAL", "MG_TRIAL","(1)",formattingAmount,"PRINCIPALBALANCE",top_border)  
 
 tRow = tRow+3
 
 sheetname[f'A{tRow}'] = "Accrued Interest"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(2)"
+sheetname[f'D{tRow}'] = "CM_TRIAL"
+sheetname[f'D{tRow+1}'] = "CN_TRIAL"
+sheetname[f'D{tRow+2}'] = "MG_TRIAL"
+sheetname[f'F{tRow}'] = "(2)"
 
 sheetname[f'A{tRow+3}'] = "Non-Accrued Interest"
-sheetname[f'E{tRow+3}'] = "CM_TRIAL"
-sheetname[f'E{tRow+4}'] = "CN_TRIAL"
-sheetname[f'E{tRow+5}'] = "MG_TRIAL"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}-F{tRow+3}-f{tRow+4}-f{tRow+5}"
+sheetname[f'D{tRow+3}'] = "CM_TRIAL"
+sheetname[f'D{tRow+4}'] = "CN_TRIAL"
+sheetname[f'D{tRow+5}'] = "MG_TRIAL"
+sheetname[f'G{tRow}'] = f"=C{tRow}+C{tRow+1}+C{tRow+2}-E{tRow}-E{tRow+1}-E{tRow+2}-E{tRow+3}-E{tRow+4}-E{tRow+5}"
 #format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['ACCRUEDINTEREST'] = f'H{tRow}'
+sheetname[f'G{tRow}'].number_format = formattingAmount 
+list_with_variance['ACCRUEDINTEREST'] = f'G{tRow}'
 
 #border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
+for row in sheetname[f'A{tRow}:G{tRow}']:
     for prin_top_cell in row:
         prin_top_cell.border = top_border   
 
 tRow = tRow+6
+creating_the_template(tRow,"Escrow Balance","CM_TRIAL","CN_TRIAL", "MG_TRIAL","(3)",formattingAmount,"ESCROWBALANCE",top_border)
 
-sheetname[f'A{tRow}'] = "Escrow Balance"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(3)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}"
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['ESCROWBALANCE'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
+tRow = tRow+3
+creating_the_template(tRow,"Loans In Process (LIP)","CM_TRIAL","CN_TRIAL", "MG_TRIAL","(4)",formattingAmount,"LOANSINPROCESS",top_border)
 
 tRow = tRow+3
 
-sheetname[f'A{tRow}'] = "Loans In Process (LIP)"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] =  "(4)"
-sheetname[f'H{tRow}'] =  f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}"
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['LOANSINPROCESS'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
+creating_the_template(tRow,"Late Charge","CM_TRIAL","CN_TRIAL", "MG_TRIAL","(5)",formattingAmount,"LATECHARGES",top_border)
 
 tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "Late Charge"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(5)"
-sheetname[f'H{tRow}'] =  f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}"
-
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['LATECHARGES'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
+creating_the_template_amrt(tRow,"Deferred Fees","LN_AMRT", "(6)",formattingAmount,"DEFERREDFEES",top_border)
 
 tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "Deferred Fees"
-sheetname[f'E{tRow}'] = "LN_AMRT" 
-sheetname[f'G{tRow}'] = "(6)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['DEFERREDFEES'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "Deferred Costs"
-sheetname[f'E{tRow}'] = "LN_AMRT" 
-sheetname[f'G{tRow}'] = "(7)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['DEFERREDCOSTS'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
+creating_the_template_amrt(tRow,"Deferred Costs","LN_AMRT", "(7)",formattingAmount,"DEFERREDCOSTS",top_border)
+ 
 tRow = tRow+3
 
 sheetname[f'A{tRow}'] = "Original Comm (LOC)"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'E{tRow+3}'] = "ML_TRIAL"
-sheetname[f'G{tRow}'] = "(8)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}-F{tRow+3}"
+sheetname[f'D{tRow}'] = "CM_TRIAL"
+sheetname[f'D{tRow+1}'] = "CN_TRIAL"
+sheetname[f'D{tRow+2}'] = "MG_TRIAL"
+sheetname[f'D{tRow+3}'] = "ML_TRIAL"
+sheetname[f'F{tRow}'] = "(8)"
+sheetname[f'G{tRow}'] = f"=C{tRow}+C{tRow+1}+C{tRow+2}-E{tRow}-E{tRow+1}-E{tRow+2}-E{tRow+3}"
 
 #format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['CREDITLIMIT'] = f'H{tRow}'
+sheetname[f'G{tRow}'].number_format = formattingAmount 
+list_with_variance['CREDITLIMIT'] = f'G{tRow}'
 
 #border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
+for row in sheetname[f'A{tRow}:G{tRow}']:
     for prin_top_cell in row:
         prin_top_cell.border = top_border  
 
 tRow = tRow+4
+creating_the_template(tRow,"Charge-off Balance","CM_TRIAL","CN_TRIAL", "MG_TRIAL","(9)",formattingAmount,"CHARGEOFFBALANCE",top_border)
+ 
+tRow = tRow+3
+creating_the_template(tRow,"Unapplied Balance","CM_TRIAL","CN_TRIAL", "MG_TRIAL","(10)",formattingAmount,"UNAPPLIEDBALANCE",top_border)
 
-sheetname[f'A{tRow}'] = "Charge-off Balance"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(9)"
-sheetname[f'H{tRow}'] =  f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}"
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['CHARGEOFFBALANCE'] = f'H{tRow}'
+tRow = tRow+3
+creating_the_template(tRow,"Investor Balance","CM_TRIAL/IL_TRIAL","CN_TRIAL/IL_TRIAL", "MG_TRIAL/IL_TRIAL","(11)",formattingAmount,"INVESTORBALANCE",top_border)
 
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
+tRow = tRow+3
+creating_the_template(tRow,"Participation","CM_TRIAL","CN_TRIAL", "MG_TRIAL","(12)",formattingAmount,"PARTICIPATION",top_border)
+ 
+tRow = tRow+3
+creating_the_template(tRow,"YTD Interest","CM_TRIAL","CN_TRIAL", "MG_TRIAL","(13)",formattingAmount,"YTDINTEREST",top_border)
+
+tRow = tRow+3
+creating_the_template_amrt(tRow,"YTD Late Charge Paid","MM_YTD", "(14)",formattingAmount,"YTDLATECHARGEPAID",top_border)
+
+tRow = tRow+3
+creating_the_template_amrt(tRow,"YTD Taxes","MM_YTD", "(15)",formattingAmount,"YTDTAXES",top_border)
+
+tRow = tRow+3
+creating_the_template_amrt(tRow,"YTD Points Paid","MM_YTD", "(16)",formattingAmount,"YTDPOINTSPAID",top_border)
+
+tRow = tRow+3
+creating_the_template_amrt(tRow,"YTD PMI Paid","MM_YTD", "(17)",formattingAmount,"YTDPMIPAID",top_border)
+
+tRow = tRow+3
+creating_the_template(tRow,"Shadow Accounting IPTP","CM_TRIAL","CN_TRIAL", "MG_TRIAL","(18)",formattingAmount,"SHADOWACCOUNTINGIPTP",top_border)
 
 tRow = tRow+3
 
-sheetname[f'A{tRow}'] = "Unapplied Balance"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(10)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['UNAPPLIEDBALANCE'] = f'H{tRow}'
+creating_the_template(tRow,"Forebearance Balance","CM_TRIAL","CN_TRIAL", "MG_TRIAL","(19)",formattingAmount,"FOREBEARANCEBALANCE",top_border)
 
 #border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "Investor Balance"
-sheetname[f'E{tRow}'] = "CM_TRIAL/IL_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL/IL_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL/IL_TRIAL"
-sheetname[f'G{tRow}'] = "(11)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['INVESTORBALANCE'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "Participation"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(12)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['PARTICIPATION'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "YTD Interest"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(13)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['YTDINTEREST'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "YTD Late Charge Paid"
-sheetname[f'E{tRow}'] = "MM_YTD"
-sheetname[f'G{tRow}'] = "(14)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['YTDLATECHARGEPAID'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "YTD Taxes"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(15)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['YTDTAXES'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "YTD Points Paid"
-sheetname[f'E{tRow}'] = "MM_YTD"
-sheetname[f'G{tRow}'] = "(16)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['YTDPOINTSPAID'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "YTD PMI Paid"
-sheetname[f'E{tRow}'] = "MM_YTD"
-sheetname[f'G{tRow}'] = "(17)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['YTDPMIPAID'] = f'H{tRow}'
-
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "Shadow Accounting IPTP"
-sheetname[f'E{tRow}'] = "CM_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(18)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['SHADOWACCOUNTINGIPTP'] = f'H{tRow}'
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-tRow = tRow+3
-
-sheetname[f'A{tRow}'] = "Forebearance Balance"
-sheetname[f'E{tRow}'] = "MG_TRIAL"
-sheetname[f'E{tRow+1}'] = "CN_TRIAL"
-sheetname[f'E{tRow+2}'] = "MG_TRIAL"
-sheetname[f'G{tRow}'] = "(19)"
-sheetname[f'H{tRow}'] = f"=D{tRow}+D{tRow+1}+D{tRow+2}-F{tRow}-F{tRow+1}-F{tRow+2}" 
-
-#format currency
-sheetname[f'H{tRow}'].number_format = formattingAmount 
-list_with_variance['FOREBEARANCEBALANCE'] = f'H{tRow}'
-
-
-#border the line 
-for row in sheetname[f'A{tRow}:H{tRow}']:
-    for prin_top_cell in row:
-        prin_top_cell.border = top_border  
-
-#border the line 
-for row in sheetname[f'A{tRow+2}:H{tRow+2}']:
+for row in sheetname[f'A{tRow+2}:G{tRow+2}']:
     for prin_top_cell in row:
         prin_top_cell.border = bottom_border  
+
+
+def update_the_dmpdata_and_DNA_value(p_workbook_row, P_increment_row, p_source_data, p_dmpSum, p_dnasum):
+    sheetname[f'B{p_workbook_row + P_increment_row}'] = p_source_data
+    sheetname[f'C{p_workbook_row + P_increment_row}'] = p_dmpSum
+    sheetname[f'E{p_workbook_row + P_increment_row}'] = p_dnasum
+
 
 #Connection to DB 
 print("Connection to DB.....")
@@ -558,16 +363,20 @@ results = cursor.fetchall()
 print(f"list_with_variance >>>>, {list_with_variance} list_with_variance['PRINCIPALBALANCE'] >> {list_with_variance['PRINCIPALBALANCE'][1:]}")
 
 lRow = 0
+ 
 dmpAmtypp=0
 dnaSumypp=0
 dmpAmtyppts=0
 dnaSumyppts=0
 dmpAmtyplate=0
 dnaSumyplate=0
+dmpAmtyptaxes=0
+dnaSumyptaxes=0
 dnaSumFee=0 
 dmpAmtFee=0 
 dmpAmtCost=0 
 dnaSumCost=0
+ 
 # Print the results
 for row in results:
     #print(row)
@@ -576,346 +385,203 @@ for row in results:
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['PRINCIPALBALANCE'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
+            #sheetname[f'C{lRow}'] = row[2]
+            #sheetname[f'D{lRow}'] = row[3]
+            #sheetname[f'F{lRow}'] = row[5]
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='ACCRUEDINTEREST':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['ACCRUEDINTEREST'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='ESCROWBALANCE':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['ESCROWBALANCE'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='LOANSINPROCESS':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['LOANSINPROCESS'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='LATECHARGES':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['LATECHARGES'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='DEFERREDFEES':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['DEFERREDFEES'][1:]) 
         if row[4]=='CML' or row[4]=='CNS' or row[4]=='MTG':
             if row[2] is not None:
-                sheetname[f'C{lRow}'] = row[2]
+                sheetname[f'B{lRow}'] = row[2]
             if  row[3] is not None:
                 dmpAmtFee = dmpAmtFee + row[3]
-                sheetname[f'D{lRow}'] = dmpAmtFee
+                sheetname[f'C{lRow}'] = dmpAmtFee
             if row[5] is not None:
                 dnaSumFee = dnaSumFee + row[5]
-                sheetname[f'F{lRow}'] = dnaSumFee
-        """
-        if row[4]=='CML': 
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
-        if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
-        if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
-        """
+                sheetname[f'E{lRow}'] = dnaSumFee 
+
     elif row[1] =='DEFERREDCOSTS':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['DEFERREDCOSTS'][1:])
         if row[4]=='CML' or row[4]=='CNS' or row[4]=='MTG':
             if row[2] is not None:
-                sheetname[f'C{lRow}'] = row[2]
+                sheetname[f'B{lRow}'] = row[2]
             if  row[3] is not None:
                 dmpAmtCost = dmpAmtCost + row[3]
-                sheetname[f'D{lRow}'] = dmpAmtCost
+                sheetname[f'C{lRow}'] = dmpAmtCost
             if row[5] is not None:
                 dnaSumCost = dnaSumCost + row[5]
-                sheetname[f'F{lRow}'] = dnaSumCost
-        """
-        if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
-        if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
-        if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
-            """
+                sheetname[f'E{lRow}'] = dnaSumCost 
+
     elif row[1] =='CREDITLIMIT':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['CREDITLIMIT'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
         if row[4]=='MLN':
-            sheetname[f'C{lRow+3}'] = row[2]
-            sheetname[f'D{lRow+3}'] = row[3]
-            sheetname[f'F{lRow+3}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 3, row[2], row[3], row[5])
     elif row[1] =='CHARGEOFFBALANCE':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['CHARGEOFFBALANCE'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+
     elif row[1] =='UNAPPLIEDBALANCE':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['UNAPPLIEDBALANCE'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='INVESTORBALANCE':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['INVESTORBALANCE'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='PARTICIPATION':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['PARTICIPATION'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='YTDINTEREST':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['YTDINTEREST'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='YTDLATECHARGEPAID':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['YTDLATECHARGEPAID'][1:])
         if row[4]=='CML' or row[4]=='CNS' or row[4]=='MTG':
             if row[2] is not None:
-                sheetname[f'C{lRow}'] = row[2]
+                sheetname[f'B{lRow}'] = row[2]
             if  row[3] is not None:
                 dmpAmtyplate = dmpAmtyplate + row[3]
-                sheetname[f'D{lRow}'] = dmpAmtyplate
+                sheetname[f'C{lRow}'] = dmpAmtyplate
             if row[5] is not None:
                 dnaSumyplate = dnaSumyplate + row[5]
-                sheetname[f'F{lRow}'] = dnaSumyplate
-        """
-        if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2] 
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
-        if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2] 
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
-        if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2] 
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
-            """
+                sheetname[f'E{lRow}'] = dnaSumyplate 
+
     elif row[1] =='YTDTAXES':
         print("BAL CATEGORY ->>", row[1] , row[4])
-        lRow = int(list_with_variance['YTDTAXES'][1:])
-        if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2] 
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
-        if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2] 
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
-        if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2] 
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+        lRow = int(list_with_variance['YTDTAXES'][1:]) 
+        if row[4]=='CML' or row[4]=='CNS' or row[4]=='MTG':
+            if row[2] is not None:
+                sheetname[f'B{lRow}'] = row[2]
+            if  row[3] is not None:
+                dmpAmtyptaxes = dmpAmtyptaxes + row[3]
+                sheetname[f'C{lRow}'] = dmpAmtyptaxes
+            if row[5] is not None:
+                dnaSumyptaxes = dnaSumyptaxes + row[5]
+                sheetname[f'E{lRow}'] = dnaSumyptaxes 
+
     elif row[1] =='YTDPOINTSPAID':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['YTDPOINTSPAID'][1:])
         if row[4]=='CML' or row[4]=='CNS' or row[4]=='MTG':
             if row[2] is not None:
-                sheetname[f'C{lRow}'] = row[2]
+                sheetname[f'B{lRow}'] = row[2]
             if  row[3] is not None:
                 dmpAmtyppts = dmpAmtyppts + row[3]
-                sheetname[f'D{lRow}'] = dmpAmtyppts
+                sheetname[f'C{lRow}'] = dmpAmtyppts
             if row[5] is not None:
                 dnaSumyppts = dnaSumyppts + row[5]
-                sheetname[f'F{lRow}'] = dnaSumyppts
-        """
-        if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2] 
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
-        if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2] 
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
-        if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2] 
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
-            """
+                sheetname[f'E{lRow}'] = dnaSumyppts 
+
     elif row[1] =='YTDPMIPAID':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['YTDPMIPAID'][1:])
         if row[4]=='CML' or row[4]=='CNS' or row[4]=='MTG':
             if row[2] is not None:
-                sheetname[f'C{lRow}'] = row[2]
+                sheetname[f'B{lRow}'] = row[2]
             if  row[3] is not None:
                 dmpAmtypp = dmpAmtypp + row[3]
-                sheetname[f'D{lRow}'] = dmpAmtypp
+                sheetname[f'C{lRow}'] = dmpAmtypp
             if row[5] is not None:
                 dnaSumypp = dnaSumypp + row[5]
-                sheetname[f'F{lRow}'] = dnaSumypp
-        """
-        if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2] 
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
-        if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2] 
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
-        if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2] 
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
-            """
+                sheetname[f'E{lRow}'] = dnaSumypp 
+
     elif row[1] =='SHADOWACCOUNTINGIPTP':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['SHADOWACCOUNTINGIPTP'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='FOREBEARANCEBALANCE':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['FOREBEARANCEBALANCE'][1:])
         if row[4]=='CML':
-            sheetname[f'C{lRow}'] = row[2]
-            sheetname[f'D{lRow}'] = row[3]
-            sheetname[f'F{lRow}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
         if row[4]=='CNS':
-            sheetname[f'C{lRow+1}'] = row[2]
-            sheetname[f'D{lRow+1}'] = row[3]
-            sheetname[f'F{lRow+1}'] = row[5]
+            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
         if row[4]=='MTG':
-            sheetname[f'C{lRow+2}'] = row[2]
-            sheetname[f'D{lRow+2}'] = row[3]
-            sheetname[f'F{lRow+2}'] = row[5] 
+            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     
 
 else:
@@ -927,20 +593,20 @@ conn.close()
 print(" Max rows >>>>>>>>>>>>> I am here ",sheetname.max_row)
 #bold row E
 for row in range(8, sheetname.max_row+2):
-    cell = sheetname[f"E{row}"]
+    cell = sheetname[f"D{row}"]
    # cell.font =bold_font
     cell.alignment = alignment
     #format currency amount DNA values
-    currencycellDNA = sheetname[f"F{row}"] 
+    currencycellDNA = sheetname[f"E{row}"] 
     currencycellDNA.number_format = formattingAmount 
     #format currency amount Dmpdata values
-    currencycellDmp = sheetname[f"D{row}"] 
+    currencycellDmp = sheetname[f"C{row}"] 
     currencycellDmp.number_format = formattingAmount 
 
-    dmpdatabalsource = sheetname[f"C{row}"]
+    dmpdatabalsource = sheetname[f"B{row}"]
     dmpdatabalsource.alignment = alignment
 
-    balanceNumber = sheetname[f"G{row}"]
+    balanceNumber = sheetname[f"F{row}"]
     balanceNumber.alignment = alignment
     
     
@@ -959,12 +625,40 @@ for idx, col in enumerate(sheetname.columns, 1):
 #tracking the last exception cell 
 countCell = int(keys['startCell'])
 
+global_countcell = 0
+#populating the exceptions
+def update_the_exception_condition(p_countCell, p_taskitems,p_bal_type, p_increment_row,p_net_val,p_color_font,p_add_Dmpdata_minus_dna_cell):
+    global global_countcell
+    print("festus===>>>row ", sheetname.max_row)
+    global_countcell= sheetname.max_row
+    sheetname[f"A{global_countcell}"] = p_taskitems
+    list_with_value[p_bal_type]=  global_countcell
+    print(list_with_value)
+    global_countcell+=1
+    #sheetname[f"A{countCell}"] = "    Loans with balances not converting" #chnages to exceptn
+    sheetname[f"F{global_countcell}"] = p_net_val
+    sheetname[f"F{global_countcell}"].font = p_color_font
+    sheetname[f"F{global_countcell}"].alignment = alignment
+    sheetname[f"G{global_countcell}"] = p_add_Dmpdata_minus_dna_cell
+    if p_bal_type in ('CREDITLIMIT'): #,'ACCRUEDINTEREST'
+        global_countcell+=p_increment_row+1
+    else:
+        global_countcell+=p_increment_row
+        #Create grey fill 
+    for prow in sheetname[f"A{global_countcell}": f"G{global_countcell}"]:
+        for expl_top_cell in prow:
+            expl_top_cell.border = top_border 
+            expl_top_cell.fill = grey_fill_excptn_area 
+
+
+
+
 print("Start creating exception worksheet tabs for balancing category with variances#####...." )
 
-sheetname[f'A{countCell-2}'] = "Explanation of any out of balance conditions:" 
+sheetname[f'A{countCell-1}'] = "Explanation of any out of balance conditions:" 
 
 #Border the excel to medium 
-for row in sheetname[f'A{countCell}:H{countCell}']:
+for row in sheetname[f'A{countCell}:G{countCell}']:
     for expl_top_cell in row:
         expl_top_cell.border = top_border 
         expl_top_cell.fill = grey_fill_excptn_area 
@@ -972,336 +666,108 @@ for row in sheetname[f'A{countCell}:H{countCell}']:
 
 list_with_value={}
 
+
 #create worksheet for the exception 
 for row in range(8, countCell-4):
-    Taskno=sheetname[f"G{row}"].value
+    Taskno=sheetname[f"F{row}"].value
     Taskname=sheetname[f"A{row}"].value
     if not Taskno ==None:
-        Dmpdata_minus_dna_cell =(defaultvalue(sheetname[f"D{row}"].value), defaultvalue(sheetname[f"D{row+1}"].value), defaultvalue(sheetname[f"D{row+2}"].value),
-                    - defaultvalue(sheetname[f"F{row}"].value), -defaultvalue(sheetname[f"F{row+1}"].value), - defaultvalue(sheetname[f"F{row+2}"].value)
+        Dmpdata_minus_dna_cell =(defaultvalue(sheetname[f"C{row}"].value), defaultvalue(sheetname[f"C{row+1}"].value), defaultvalue(sheetname[f"C{row+2}"].value),
+                    - defaultvalue(sheetname[f"E{row}"].value), -defaultvalue(sheetname[f"E{row+1}"].value), - defaultvalue(sheetname[f"E{row+2}"].value)
                     )
         add_Dmpdata_minus_dna_cell = round(math.fsum(Dmpdata_minus_dna_cell),2)
         print(Taskname +" Variance# " + str(add_Dmpdata_minus_dna_cell))
 
         if not add_Dmpdata_minus_dna_cell ==0:
+            sheetname[f"G{row}"].fill = green_fill
             mytable = str.maketrans("("," ")
             print(f"{Taskno.translate(mytable)}  {Taskname}")
             taskitems=f"{Taskno.translate(mytable)}  {Taskname}"
             exceptionsheet = wb.create_sheet(taskitems) 
 
             if Taskname.lower() == 'principal balance':
-                #populating the exceptions    
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["PRINCIPALBALANCE"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area 
+                #populating the exceptions 
+                update_the_exception_condition(countCell, taskitems,"PRINCIPALBALANCE", 3, NETVAR,color_font,add_Dmpdata_minus_dna_cell)   
                 
             elif Taskname.lower() == 'accrued interest': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["ACCRUEDINTEREST"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with Int balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=4
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area 
-                        
+                 countCell+=4
+                 update_the_exception_condition(countCell, taskitems,"ACCRUEDINTEREST", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell) 
+                       
             elif Taskname.lower() == 'escrow balance': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["ESCROWBALANCE"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with Escrow balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
                 countCell+=4
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+                update_the_exception_condition(countCell, taskitems,"ESCROWBALANCE", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell) 
             
-            elif Taskname.lower() == 'late charge': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["LATECHARGES"]= countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with Late Charge balances not converting" #chnages to exceptn  
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+            elif Taskname.lower() == 'late charge':
+                countCell+=4 
+                update_the_exception_condition(countCell, taskitems,"LATECHARGES", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell) 
             
-            elif Taskname.lower() == 'loans in process (lip)': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["LOANSINPROCESS"]= countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with LIP balances not converting" #chnages to exceptn  
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+            elif Taskname.lower() == 'loans in process (lip)':
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"LOANSINPROCESS", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)  
                         
             elif Taskname.lower() == 'deferred fees': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["DEFERREDFEES"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with Differred fees balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
-                        
-            elif Taskname.lower() == 'deferred costs': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["DEFERREDCOSTS"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with Differred costs balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
-                        
-            elif Taskname.lower() == 'original comm (loc)': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["CREDITLIMIT"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with LOC balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
                 countCell+=4
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+                update_the_exception_condition(countCell, taskitems,"DEFERREDFEES", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)  
+                        
+            elif Taskname.lower() == 'deferred costs':
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"DEFERREDCOSTS", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)  
+                        
+            elif Taskname.lower() == 'original comm (loc)':
+                countCell+=4 
+                update_the_exception_condition(countCell, taskitems,"CREDITLIMIT", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)  
             
             elif Taskname.lower() == 'charge-off balance': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["CHARGEOFFBALANCE"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with charge-off balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
                 countCell+=4
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+                update_the_exception_condition(countCell, taskitems,"CHARGEOFFBALANCE", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell) 
             
-            elif Taskname.lower() == 'unapplied balance': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["UNAPPLIEDBALANCE"]= countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with Unapplied balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
-             
+            elif Taskname.lower() == 'unapplied balance':
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"UNAPPLIEDBALANCE", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)  
+                
             elif Taskname.lower() == 'investor balance': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["INVESTORBALANCE"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with Investor balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"INVESTORBALANCE", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)
                         
             elif Taskname.lower() == 'participation': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["PARTICIPATION"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with Participation balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"PARTICIPATION", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)
                         
             elif Taskname.lower() == 'ytd interest': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["YTDINTEREST"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with Ytd Interest balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"YTDINTEREST", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)
                         
-            elif Taskname.lower() == 'ytd late charge paid': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["YTDLATECHARGEPAID"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with YTD late charge balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+            elif Taskname.lower() == 'ytd late charge paid':
+                countCell+=4 
+                update_the_exception_condition(countCell, taskitems,"YTDLATECHARGEPAID", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)
             
             elif Taskname.lower() == 'ytd taxes': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["YTDTAXES"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with YTD late charge balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"YTDTAXES", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)
             
             elif Taskname.lower() == 'ytd points paid': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["YTDPOINTSPAID"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with YTD late charge balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"YTDPOINTSPAID", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)
             
             elif Taskname.lower() == 'ytd pmi paid': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["YTDPMIPAID"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with YTD late charge balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
-                        
-
-                        
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"YTDPMIPAID", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)
+                
             elif Taskname.lower() == 'shadow accounting iptp': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["SHADOWACCOUNTINGIPTP"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with Shadow balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"SHADOWACCOUNTINGIPTP", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)
 
             elif Taskname.lower() == 'forebearance balance': 
-                sheetname[f"A{countCell}"] = taskitems
-                list_with_value["FOREBEARANCEBALANCE"]=  countCell
-                print(list_with_value)
-                countCell+=1
-                #sheetname[f"A{countCell}"] = "    Loans with YTD late charge balances not converting" #chnages to exceptn
-                sheetname[f"G{countCell}"] = NETVAR
-                sheetname[f"G{countCell}"].font  = color_font
-                sheetname[f"H{countCell}"] = add_Dmpdata_minus_dna_cell
-                countCell+=3
-                 #Create grey fill 
-                for row in sheetname[f"A{countCell}": f"H{countCell}"]:
-                    for expl_top_cell in row:
-                        expl_top_cell.border = top_border 
-                        expl_top_cell.fill = grey_fill_excptn_area
+                countCell+=4
+                update_the_exception_condition(countCell, taskitems,"FOREBEARANCEBALANCE", 3,NETVAR,color_font,add_Dmpdata_minus_dna_cell)
+                
 
 
 
 # Apply the grey fill to the specified range
 for key, value in list_with_variance.items(): 
-     changecell = str.maketrans("H","C")
-     getcellnumber = str.maketrans("H"," ")
+     changecell = str.maketrans("G","B")
+     getcellnumber = str.maketrans("G"," ")
      cell=f"{value.translate(changecell)}" 
      cellno=f"{value.translate(getcellnumber)}" 
      splitcellAlp = cell[:1]
@@ -1314,18 +780,43 @@ for key, value in list_with_variance.items():
      empty_category2 = sheetname[increasecell2].value
      if  empty_category ==None and empty_category1 ==None and empty_category2 ==None:
          end_cell = int(cellno.strip())+2
-         grey_range = sheetname[f'A{cellno.strip()}:H{end_cell}']
+         grey_range = sheetname[f'A{cellno.strip()}:G{end_cell}']
          for row in grey_range:
               for cell in row:
                    cell.fill = grey_fill 
          
-
-
-
+         
 def updateException(index):
     return 'N' if index is None or index ==0 else 'Y'
+
     
-   
+def update_exception_loan_not_converting(baltype, bal_value, prow, categorybal_comment):
+            if categorybal_comment[-7:] =="balance":
+                p_categorybal_comment=categorybal_comment[:-7]
+                sheetname[f"A{list_with_value[baltype]+prow}"] =  f"Loans with {p_categorybal_comment} balances not converting"
+                sheetname[f"E{list_with_value[baltype]+prow}"] = defaultvalue(bal_value)
+            else:
+                sheetname[f"A{list_with_value[baltype]+prow}"] =  f"Loans with {categorybal_comment} balances not converting"
+                sheetname[f"E{list_with_value[baltype]+prow}"] = defaultvalue(bal_value)
+
+def update_exception_loan_others(baltype, pre_bal_value_idx1, pre_bal_value_idx2, curr_bal_value_idx3 , curr_row, pre_row):
+            if updateException(pre_bal_value_idx1)=='Y':
+                    sheetname[f"A{list_with_value[baltype]+curr_row}"] = pre_bal_value_idx2.capitalize()
+                    sheetname[f"E{list_with_value[baltype]+curr_row}"] = defaultvalue(curr_bal_value_idx3)
+            else:
+                    sheetname[f"A{list_with_value[baltype]+pre_row}"] = pre_bal_value_idx2.capitalize()
+                    sheetname[f"E{list_with_value[baltype]+pre_row}"] = defaultvalue(curr_bal_value_idx3)
+
+def update_exception_loan_others_step_two(baltype, pre_bal_value_idx1, pre_bal_value_idx2, curr_bal_value_idx3 ,curr_bal_value_idx4, curr_row, pre_row):
+            if updateException(pre_bal_value_idx1)=='Y' and updateException(pre_bal_value_idx2)=='Y':
+                    sheetname[f"A{list_with_value[baltype]+curr_row}"] = curr_bal_value_idx3.capitalize()
+                    sheetname[f"E{list_with_value[baltype]+curr_row}"] = defaultvalue(curr_bal_value_idx4)
+            else:
+                    sheetname[f"A{list_with_value[baltype]+pre_row}"] = curr_bal_value_idx3.capitalize()
+                    sheetname[f"E{list_with_value[baltype]+pre_row}"] = defaultvalue(curr_bal_value_idx4)
+
+
+
 
 try:
      # Establish the connection
@@ -1354,586 +845,35 @@ print(headers)
 list_of_exception_position =[]
 
 # Print the results
-for row in results:
-    print("Exception to process -->", row[0])
-    if row[0]=="PRINCIPALBALANCE":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["PRINCIPALBALANCE"]+1}"] =  "Loans with balances not converting"
-            sheetname[f"F{list_with_value["PRINCIPALBALANCE"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
+for row in results: 
+   # print("Exception to process -->", row[0])
+
+    for key in list_with_value.keys():
+
+        if row[0]==key:
+            print(f"find a match:  {row[0]}  ==  {key} ")
             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["PRINCIPALBALANCE"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["PRINCIPALBALANCE"]+2}"] = defaultvalue(row[3])
-            else:
-                sheetname[f"A{list_with_value["PRINCIPALBALANCE"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["PRINCIPALBALANCE"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-            if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["PRINCIPALBALANCE"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["PRINCIPALBALANCE"]+3}"] = defaultvalue(row[5])
-            else:
-                sheetname[f"A{list_with_value["PRINCIPALBALANCE"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["PRINCIPALBALANCE"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-             if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["PRINCIPALBALANCE"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["PRINCIPALBALANCE"]+4}"] = defaultvalue(row[7])
-             else:
-                sheetname[f"A{list_with_value["PRINCIPALBALANCE"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["PRINCIPALBALANCE"]+3}"] = defaultvalue(row[7])
-             
-        #balance the exception 
-        sheetname[f"H{list_with_value["PRINCIPALBALANCE"]+1}"] = F"= {list_with_variance["PRINCIPALBALANCE"]}-{f"F{list_with_value["PRINCIPALBALANCE"]+1}"}-{f"F{list_with_value["PRINCIPALBALANCE"]+2}"}-{f"F{list_with_value["PRINCIPALBALANCE"]+3}"}" 
-
-        sheetname[f"H{list_with_value["PRINCIPALBALANCE"]+1}"].number_format = formattingAmount 
-        
-        #print("list_of_exception_position ==========", list_of_exception_position)
-        
-    elif row[0]=="ACCRUEDINTEREST":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["ACCRUEDINTEREST"]+1}"] = "Loans with Int balances not converting"
-            sheetname[f"F{list_with_value["ACCRUEDINTEREST"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["ACCRUEDINTEREST"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["ACCRUEDINTEREST"]+2}"] = defaultvalue(row[3])
-             else:
-                 sheetname[f"A{list_with_value["ACCRUEDINTEREST"]+1}"] = row[2].capitalize()
-                 sheetname[f"F{list_with_value["ACCRUEDINTEREST"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-             if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["ACCRUEDINTEREST"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["ACCRUEDINTEREST"]+3}"] = defaultvalue(row[5])
-             else:
-                 sheetname[f"A{list_with_value["ACCRUEDINTEREST"]+2}"] = row[4].capitalize()
-                 sheetname[f"F{list_with_value["ACCRUEDINTEREST"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-             if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["ACCRUEDINTEREST"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["ACCRUEDINTEREST"]+4}"] = defaultvalue(row[7])
-             else:
-                 sheetname[f"A{list_with_value["ACCRUEDINTEREST"]+3}"] = row[6].capitalize()
-                 sheetname[f"F{list_with_value["ACCRUEDINTEREST"]+3}"] = defaultvalue(row[7])
-             
-         #balance the exception 
-        sheetname[f"H{list_with_value["ACCRUEDINTEREST"]+1}"] = F"= {list_with_variance["ACCRUEDINTEREST"]}-{f"F{list_with_value["ACCRUEDINTEREST"]+1}"}-{f"F{list_with_value["ACCRUEDINTEREST"]+2}"}-{f"F{list_with_value["ACCRUEDINTEREST"]+3}"}" 
-
-        sheetname[f"H{list_with_value["ACCRUEDINTEREST"]+1}"].number_format = formattingAmount 
-        
-    elif row[0]=="ESCROWBALANCE":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["ESCROWBALANCE"]+1}"] = "Loans with Escrow balances not converting"
-            sheetname[f"F{list_with_value["ESCROWBALANCE"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["ESCROWBALANCE"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["ESCROWBALANCE"]+2}"] = defaultvalue(row[3])
-             else:
-                 sheetname[f"A{list_with_value["ESCROWBALANCE"]+1}"] = row[2].capitalize()
-                 sheetname[f"F{list_with_value["ESCROWBALANCE"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-            if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["ESCROWBALANCE"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["ESCROWBALANCE"]+3}"] = defaultvalue(row[5])
-            else:
-                sheetname[f"A{list_with_value["ESCROWBALANCE"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["ESCROWBALANCE"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-            if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["ESCROWBALANCE"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["ESCROWBALANCE"]+4}"] = defaultvalue(row[7])
-            else:
-                sheetname[f"A{list_with_value["ESCROWBALANCE"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["ESCROWBALANCE"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["ESCROWBALANCE"]+1}"] = F"= {list_with_variance["ESCROWBALANCE"]}-{f"F{list_with_value["ESCROWBALANCE"]+1}"}-{f"F{list_with_value["ESCROWBALANCE"]+2}"}-{f"F{list_with_value["ESCROWBALANCE"]+3}"}" 
-
-        sheetname[f"H{list_with_value["ESCROWBALANCE"]+1}"].number_format = formattingAmount 
-        
-    elif row[0]=="LATECHARGES":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["LATECHARGES"]+1}"] = "Loans with Late Charge balances not converting"
-            sheetname[f"F{list_with_value["LATECHARGES"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["LATECHARGES"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["LATECHARGES"]+2}"] = defaultvalue(row[3])
-             else:
-                 sheetname[f"A{list_with_value["LATECHARGES"]+1}"] = row[2].capitalize()
-                 sheetname[f"F{list_with_value["LATECHARGES"]+1}"] = defaultvalue(row[3])
+                update_exception_loan_not_converting(key, row[1], 1, key.lower() )
                  
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-             if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["LATECHARGES"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["LATECHARGES"]+3}"] = defaultvalue(row[5])
-             else:
-                 sheetname[f"A{list_with_value["LATECHARGES"]+2}"] = row[4].capitalize()
-                 sheetname[f"F{list_with_value["LATECHARGES"]+2}"] = defaultvalue(row[5])
+            if updateException(row[2])=='Y' and updateException(row[3])=='Y':
+                update_exception_loan_others(key, row[1], row[2], row[3] , 2, 1)
                  
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-             if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["LATECHARGES"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["LATECHARGES"]+4}"] = defaultvalue(row[7])
-             else:
-                 sheetname[f"A{list_with_value["LATECHARGES"]+3}"] = row[6].capitalize()
-                 sheetname[f"F{list_with_value["LATECHARGES"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["LATECHARGES"]+1}"] = F"= {list_with_variance["LATECHARGES"]}-{f"F{list_with_value["LATECHARGES"]+1}"}-{f"F{list_with_value["LATECHARGES"]+2}"}-{f"F{list_with_value["LATECHARGES"]+3}"}" 
-
-        sheetname[f"H{list_with_value["LATECHARGES"]+1}"].number_format = formattingAmount 
-        
-    elif row[0]=="LOANSINPROCESS":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["LOANSINPROCESS"]+1}"] = "Loans with LIP balances not converting"
-            sheetname[f"F{list_with_value["LOANSINPROCESS"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-              if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["LOANSINPROCESS"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["LOANSINPROCESS"]+2}"] = defaultvalue(row[3])
-              else:
-                  sheetname[f"A{list_with_value["LOANSINPROCESS"]+1}"] = row[2].capitalize()
-                  sheetname[f"F{list_with_value["LOANSINPROCESS"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-             if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                 sheetname[f"A{list_with_value["LOANSINPROCESS"]+3}"] = row[4].capitalize()
-                 sheetname[f"F{list_with_value["LOANSINPROCESS"]+3}"] = defaultvalue(row[5])
-             else:
-                 sheetname[f"A{list_with_value["LOANSINPROCESS"]+2}"] = row[4].capitalize()
-                 sheetname[f"F{list_with_value["LOANSINPROCESS"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-              if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                 sheetname[f"A{list_with_value["LOANSINPROCESS"]+4}"] = row[6].capitalize()
-                 sheetname[f"F{list_with_value["LOANSINPROCESS"]+4}"] = defaultvalue(row[7])
-              else:
-                 sheetname[f"A{list_with_value["LOANSINPROCESS"]+3}"] = row[6].capitalize()
-                 sheetname[f"F{list_with_value["LOANSINPROCESS"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["LOANSINPROCESS"]+1}"] = F"= {list_with_variance["LOANSINPROCESS"]}-{f"F{list_with_value["LOANSINPROCESS"]+1}"}-{f"F{list_with_value["LOANSINPROCESS"]+2}"}-{f"F{list_with_value["LOANSINPROCESS"]+3}"}" 
-
-        sheetname[f"H{list_with_value["LOANSINPROCESS"]+1}"].number_format = formattingAmount 
-
-    elif row[0]=="DEFERREDFEES":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["DEFERREDFEES"]+1}"] = "Loans with Differred fees balances not converting"
-            sheetname[f"F{list_with_value["DEFERREDFEES"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["DEFERREDFEES"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDFEES"]+2}"] = defaultvalue(row[3])
-             else:
-                sheetname[f"A{list_with_value["DEFERREDFEES"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDFEES"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-             if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["DEFERREDFEES"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDFEES"]+3}"] = defaultvalue(row[5])
-             else:
-                sheetname[f"A{list_with_value["DEFERREDFEES"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDFEES"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-             if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["DEFERREDFEES"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDFEES"]+4}"] = defaultvalue(row[7])
-             else:
-                sheetname[f"A{list_with_value["DEFERREDFEES"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDFEES"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["DEFERREDFEES"]+1}"] = F"= {list_with_variance["DEFERREDFEES"]}-{f"F{list_with_value["DEFERREDFEES"]+1}"}-{f"F{list_with_value["DEFERREDFEES"]+2}"}-{f"F{list_with_value["DEFERREDFEES"]+3}"}" 
-
-        sheetname[f"H{list_with_value["DEFERREDFEES"]+1}"].number_format = formattingAmount 
-        
-    elif row[0]=="DEFERREDCOSTS":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["DEFERREDCOSTS"]+1}"] = "Loans with Differred Costs balances not converting"
-            sheetname[f"F{list_with_value["DEFERREDCOSTS"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["DEFERREDCOSTS"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDCOSTS"]+2}"] = defaultvalue(row[3])
-             else:
-                sheetname[f"A{list_with_value["DEFERREDCOSTS"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDCOSTS"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-             if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["DEFERREDCOSTS"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDCOSTS"]+3}"] = defaultvalue(row[5])
-             else:
-                sheetname[f"A{list_with_value["DEFERREDCOSTS"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDCOSTS"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-              if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["DEFERREDCOSTS"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDCOSTS"]+4}"] = defaultvalue(row[7])
-              else:
-                sheetname[f"A{list_with_value["DEFERREDCOSTS"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["DEFERREDCOSTS"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["DEFERREDCOSTS"]+1}"] = F"= {list_with_variance["DEFERREDCOSTS"]}-{f"F{list_with_value["DEFERREDCOSTS"]+1}"}-{f"F{list_with_value["DEFERREDCOSTS"]+2}"}-{f"F{list_with_value["DEFERREDCOSTS"]+3}"}" 
-
-        sheetname[f"H{list_with_value["DEFERREDCOSTS"]+1}"].number_format = formattingAmount 
-        
-    elif row[0]=="CREDITLIMIT":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["CREDITLIMIT"]+1}"] = "Loans with Credit Limit balances not converting"
-            sheetname[f"F{list_with_value["CREDITLIMIT"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["CREDITLIMIT"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["CREDITLIMIT"]+2}"] = defaultvalue(row[3])
-             else:
-                sheetname[f"A{list_with_value["CREDITLIMIT"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["CREDITLIMIT"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-              if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["CREDITLIMIT"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["CREDITLIMIT"]+3}"] = defaultvalue(row[5])
-              else:
-                sheetname[f"A{list_with_value["CREDITLIMIT"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["CREDITLIMIT"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-             if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["CREDITLIMIT"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["CREDITLIMIT"]+4}"] = defaultvalue(row[7])
-             else:
-                sheetname[f"A{list_with_value["CREDITLIMIT"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["CREDITLIMIT"]+3}"] = defaultvalue(row[7])
-             
-         #balance the exception 
-        sheetname[f"H{list_with_value["CREDITLIMIT"]+1}"] = F"= {list_with_variance["CREDITLIMIT"]}-{f"F{list_with_value["CREDITLIMIT"]+1}"}-{f"F{list_with_value["CREDITLIMIT"]+2}"}-{f"F{list_with_value["CREDITLIMIT"]+3}"}" 
-
-        sheetname[f"H{list_with_value["CREDITLIMIT"]+1}"].number_format = formattingAmount 
-        
-       # print("list_of_exception_position ====CREDITLIMIT======", list_of_exception_position)
-
-    elif row[0]=="CHARGEOFFBALANCE":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["CHARGEOFFBALANCE"]+1}"] ="Loans with Charge-off balances not converting"
-            sheetname[f"F{list_with_value["CHARGEOFFBALANCE"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["CHARGEOFFBALANCE"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["CHARGEOFFBALANCE"]+2}"] = defaultvalue(row[3])
-             else:
-                sheetname[f"A{list_with_value["CHARGEOFFBALANCE"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["CHARGEOFFBALANCE"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-             if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["CHARGEOFFBALANCE"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["CHARGEOFFBALANCE"]+3}"] = defaultvalue(row[5])
-             else:
-                sheetname[f"A{list_with_value["CHARGEOFFBALANCE"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["CHARGEOFFBALANCE"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-              if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["CHARGEOFFBALANCE"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["CHARGEOFFBALANCE"]+4}"] = defaultvalue(row[7])
-              else:
-                sheetname[f"A{list_with_value["CHARGEOFFBALANCE"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["CHARGEOFFBALANCE"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["CHARGEOFFBALANCE"]+1}"] = F"= {list_with_variance["CHARGEOFFBALANCE"]}-{f"F{list_with_value["CHARGEOFFBALANCE"]+1}"}-{f"F{list_with_value["CHARGEOFFBALANCE"]+2}"}-{f"F{list_with_value["CHARGEOFFBALANCE"]+3}"}" 
-
-        sheetname[f"H{list_with_value["CHARGEOFFBALANCE"]+1}"].number_format = formattingAmount 
-        
-    elif row[0]=="UNAPPLIEDBALANCE":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["UNAPPLIEDBALANCE"]+1}"] = "Loans with Unapplied balances not converting"
-            sheetname[f"F{list_with_value["UNAPPLIEDBALANCE"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["UNAPPLIEDBALANCE"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["UNAPPLIEDBALANCE"]+2}"] = defaultvalue(row[3])
-             else:
-                sheetname[f"A{list_with_value["UNAPPLIEDBALANCE"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["UNAPPLIEDBALANCE"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-              if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["UNAPPLIEDBALANCE"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["UNAPPLIEDBALANCE"]+3}"] = defaultvalue(row[5])
-              else:
-                sheetname[f"A{list_with_value["UNAPPLIEDBALANCE"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["UNAPPLIEDBALANCE"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-             if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["UNAPPLIEDBALANCE"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["UNAPPLIEDBALANCE"]+4}"] = defaultvalue(row[7])
-             else:
-                sheetname[f"A{list_with_value["UNAPPLIEDBALANCE"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["UNAPPLIEDBALANCE"]+3}"] = defaultvalue(row[7])
-        #balance the exception 
-        sheetname[f"H{list_with_value["UNAPPLIEDBALANCE"]+1}"] = F"= {list_with_variance["UNAPPLIEDBALANCE"]}-{f"F{list_with_value["UNAPPLIEDBALANCE"]+1}"}-{f"F{list_with_value["UNAPPLIEDBALANCE"]+2}"}-{f"F{list_with_value["UNAPPLIEDBALANCE"]+3}"}" 
-
-        sheetname[f"H{list_with_value["UNAPPLIEDBALANCE"]+1}"].number_format = formattingAmount 
-        
-    elif row[0]=="INVESTORBALANCE":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["INVESTORBALANCE"]+1}"] = "Loans with Investor balances not converting"
-            sheetname[f"F{list_with_value["INVESTORBALANCE"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["INVESTORBALANCE"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["INVESTORBALANCE"]+2}"] = defaultvalue(row[3])
-             else:
-                sheetname[f"A{list_with_value["INVESTORBALANCE"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["INVESTORBALANCE"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-             if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["INVESTORBALANCE"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["INVESTORBALANCE"]+3}"] = defaultvalue(row[5])
-             else:
-                sheetname[f"A{list_with_value["INVESTORBALANCE"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["INVESTORBALANCE"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-             if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["INVESTORBALANCE"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["INVESTORBALANCE"]+4}"] = defaultvalue(row[7])
-             else:
-                sheetname[f"A{list_with_value["INVESTORBALANCE"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["INVESTORBALANCE"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["INVESTORBALANCE"]+1}"] = F"= {list_with_variance["INVESTORBALANCE"]}-{f"F{list_with_value["INVESTORBALANCE"]+1}"}-{f"F{list_with_value["INVESTORBALANCE"]+2}"}-{f"F{list_with_value["INVESTORBALANCE"]+3}"}" 
-
-        sheetname[f"H{list_with_value["INVESTORBALANCE"]+1}"].number_format = formattingAmount 
-        
-    elif row[0]=="PARTICIPATION":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["PARTICIPATION"]+1}"] = "Loans with Participation balances not converting"
-            sheetname[f"F{list_with_value["PARTICIPATION"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["PARTICIPATION"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["PARTICIPATION"]+2}"] = defaultvalue(row[3])
-             else:
-                sheetname[f"A{list_with_value["PARTICIPATION"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["PARTICIPATION"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-             if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["PARTICIPATION"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["PARTICIPATION"]+3}"] = defaultvalue(row[5])
-             else:
-                sheetname[f"A{list_with_value["PARTICIPATION"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["PARTICIPATION"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-              if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["PARTICIPATION"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["PARTICIPATION"]+4}"] = defaultvalue(row[7])
-              else:
-                sheetname[f"A{list_with_value["PARTICIPATION"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["PARTICIPATION"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["PARTICIPATION"]+1}"] = F"= {list_with_variance["PARTICIPATION"]}-{f"F{list_with_value["PARTICIPATION"]+1}"}-{f"F{list_with_value["PARTICIPATION"]+2}"}-{f"F{list_with_value["PARTICIPATION"]+3}"}" 
-
-        sheetname[f"H{list_with_value["PARTICIPATION"]+1}"].number_format = formattingAmount 
-        
-    elif row[0]=="YTDINTEREST":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["YTDINTEREST"]+1}"] = "Loans with YTD interest balances not converting"
-            sheetname[f"F{list_with_value["YTDINTEREST"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-             if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["YTDINTEREST"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["YTDINTEREST"]+2}"] = defaultvalue(row[3])
-             else:
-                sheetname[f"A{list_with_value["YTDINTEREST"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["YTDINTEREST"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-             if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["YTDINTEREST"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["YTDINTEREST"]+3}"] = defaultvalue(row[5])
-             else:
-                sheetname[f"A{list_with_value["YTDINTEREST"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["YTDINTEREST"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-             if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["YTDINTEREST"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["YTDINTEREST"]+4}"] = defaultvalue(row[7])
-             else:
-                sheetname[f"A{list_with_value["YTDINTEREST"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["YTDINTEREST"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["YTDINTEREST"]+1}"] = F"= {list_with_variance["YTDINTEREST"]}-{f"F{list_with_value["YTDINTEREST"]+1}"}-{f"F{list_with_value["YTDINTEREST"]+2}"}-{f"F{list_with_value["YTDINTEREST"]+3}"}" 
-
-        sheetname[f"H{list_with_value["YTDINTEREST"]+1}"].number_format = formattingAmount 
-        
-    elif row[0]=="YTDLATECHARGEPAID":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["YTDLATECHARGEPAID"]+1}"] = "Loans with YTD late charge unpaid balances not converting"
-            sheetname[f"F{list_with_value["YTDLATECHARGEPAID"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-            if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["YTDLATECHARGEPAID"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["YTDLATECHARGEPAID"]+2}"] = defaultvalue(row[3])
-            else:
-                sheetname[f"A{list_with_value["YTDLATECHARGEPAID"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["YTDLATECHARGEPAID"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-            if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["YTDLATECHARGEPAID"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["YTDLATECHARGEPAID"]+3}"] = defaultvalue(row[5])
-            else:
-                sheetname[f"A{list_with_value["YTDLATECHARGEPAID"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["YTDLATECHARGEPAID"]+3}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
             if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["YTDLATECHARGEPAID"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["YTDLATECHARGEPAID"]+4}"] = defaultvalue(row[7])
-            else:
-                sheetname[f"A{list_with_value["YTDLATECHARGEPAID"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["YTDLATECHARGEPAID"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["YTDLATECHARGEPAID"]+1}"] = F"= {list_with_variance["YTDLATECHARGEPAID"]}-{f"F{list_with_value["YTDLATECHARGEPAID"]+1}"}-{f"F{list_with_value["YTDLATECHARGEPAID"]+2}"}-{f"F{list_with_value["YTDLATECHARGEPAID"]+3}"}" 
+                update_exception_loan_others_step_two(key, row[2], row[3], row[4] ,row[5], 3, 2)
+                
 
-        sheetname[f"H{list_with_value["YTDLATECHARGEPAID"]+1}"].number_format = formattingAmount 
-    
-    elif row[0]=="YTDTAXES":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["YTDTAXES"]+1}"] = "Loans with YTD Taxes balances not converting"
-            sheetname[f"F{list_with_value["YTDTAXES"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-            if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["YTDTAXES"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["YTDTAXES"]+2}"] = defaultvalue(row[3])
-            else:
-                sheetname[f"A{list_with_value["YTDTAXES"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["YTDTAXES"]+1}"] = defaultvalue(row[3]) 
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-            if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["YTDTAXES"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["YTDTAXES"]+3}"] = defaultvalue(row[5])
-            else:
-                sheetname[f"A{list_with_value["YTDTAXES"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["YTDTAXES"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-            if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["YTDTAXES"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["YTDTAXES"]+4}"] = defaultvalue(row[7])
-            else:
-                sheetname[f"A{list_with_value["YTDTAXES"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["YTDTAXES"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["YTDTAXES"]+1}"] = F"= {list_with_variance["YTDTAXES"]}-{f"F{list_with_value["YTDTAXES"]+1}"}-{f"F{list_with_value["YTDTAXES"]+2}"}-{f"F{list_with_value["YTDTAXES"]+3}"}" 
+            if updateException(row[6])=='Y' and updateException(row[7])=='Y':
+                update_exception_loan_others_step_two(key, row[4], row[5], row[6] ,row[7], 4, 3)
+                 
+                
+            #balance the exception 
+            sheetname[f"G{list_with_value[key]+1}"] = F"= {list_with_variance[key]}-{f"E{list_with_value[key]+1}"}-{f"E{list_with_value[key]+2}"}-{f"E{list_with_value[key]+3}"}" 
 
-        sheetname[f"H{list_with_value["YTDTAXES"]+1}"].number_format = formattingAmount 
-
-    elif row[0]=="YTDPOINTSPAID":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["YTDPOINTSPAID"]+1}"] = "Loans with YTD points paid balances not converting"
-            sheetname[f"F{list_with_value["YTDPOINTSPAID"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-            if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["YTDPOINTSPAID"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["YTDPOINTSPAID"]+2}"] = defaultvalue(row[3])
-            else:
-                sheetname[f"A{list_with_value["YTDPOINTSPAID"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["YTDPOINTSPAID"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-            if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["YTDPOINTSPAID"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["YTDPOINTSPAID"]+3}"] = defaultvalue(row[5])
-            else:
-                sheetname[f"A{list_with_value["YTDPOINTSPAID"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["YTDPOINTSPAID"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-            if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["YTDPOINTSPAID"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["YTDPOINTSPAID"]+4}"] = defaultvalue(row[7])
-            else:
-                sheetname[f"A{list_with_value["YTDPOINTSPAID"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["YTDPOINTSPAID"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["YTDPOINTSPAID"]+1}"] = F"= {list_with_variance["YTDPOINTSPAID"]}-{f"F{list_with_value["YTDPOINTSPAID"]+1}"}-{f"F{list_with_value["YTDPOINTSPAID"]+2}"}-{f"F{list_with_value["YTDPOINTSPAID"]+3}"}" 
-
-        sheetname[f"H{list_with_value["YTDPOINTSPAID"]+1}"].number_format = formattingAmount 
-
-    elif row[0]=="YTDPMIPAID":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["YTDPMIPAID"]+1}"] = "Loans with YTD PMI paid balances not converting"
-            sheetname[f"F{list_with_value["YTDPMIPAID"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-            if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["YTDPMIPAID"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["YTDPMIPAID"]+2}"] = defaultvalue(row[3])
-            else:
-                sheetname[f"A{list_with_value["YTDPMIPAID"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["YTDPMIPAID"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-            if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["YTDPMIPAID"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["YTDPMIPAID"]+3}"] = defaultvalue(row[5])
-            else:
-                sheetname[f"A{list_with_value["YTDPMIPAID"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["YTDPMIPAID"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-            if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["YTDPMIPAID"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["YTDPMIPAID"]+4}"] = defaultvalue(row[7])
-            else:
-                sheetname[f"A{list_with_value["YTDPMIPAID"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["YTDPMIPAID"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["YTDPMIPAID"]+1}"] = F"= {list_with_variance["YTDPMIPAID"]}-{f"F{list_with_value["YTDPMIPAID"]+1}"}-{f"F{list_with_value["YTDPMIPAID"]+2}"}-{f"F{list_with_value["YTDPMIPAID"]+3}"}" 
-
-        sheetname[f"H{list_with_value["YTDPMIPAID"]+1}"].number_format = formattingAmount 
-
-    elif row[0]=="SHADOWACCOUNTINGIPTP":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["SHADOWACCOUNTINGIPTP"]+1}"] = "Loans with Shadow balances not converting"
-            sheetname[f"F{list_with_value["SHADOWACCOUNTINGIPTP"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-            if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["SHADOWACCOUNTINGIPTP"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["SHADOWACCOUNTINGIPTP"]+2}"] = defaultvalue(row[3])
-            else:
-                sheetname[f"A{list_with_value["SHADOWACCOUNTINGIPTP"]+1}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["SHADOWACCOUNTINGIPTP"]+1}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-            if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["SHADOWACCOUNTINGIPTP"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["SHADOWACCOUNTINGIPTP"]+3}"] = defaultvalue(row[5])
-            else:
-                sheetname[f"A{list_with_value["SHADOWACCOUNTINGIPTP"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["SHADOWACCOUNTINGIPTP"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-            if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["SHADOWACCOUNTINGIPTP"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["SHADOWACCOUNTINGIPTP"]+4}"] = defaultvalue(row[7])
-            else:
-                sheetname[f"A{list_with_value["SHADOWACCOUNTINGIPTP"]+3}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["SHADOWACCOUNTINGIPTP"]+3}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["SHADOWACCOUNTINGIPTP"]+1}"] = F"= {list_with_variance["SHADOWACCOUNTINGIPTP"]}-{f"F{list_with_value["SHADOWACCOUNTINGIPTP"]+1}"}-{f"F{list_with_value["SHADOWACCOUNTINGIPTP"]+2}"}-{f"F{list_with_value["SHADOWACCOUNTINGIPTP"]+3}"}" 
-
-        sheetname[f"H{list_with_value["SHADOWACCOUNTINGIPTP"]+1}"].number_format = formattingAmount 
+            sheetname[f"G{list_with_value[key]+1}"].number_format = formattingAmount 
+            
+            #print("list_of_exception_position ==========", list_of_exception_position)
+        
    
-    elif row[0]=="FOREBEARANCEBALANCE":
-        if updateException(row[1])=='Y':
-            sheetname[f"A{list_with_value["FOREBEARANCEBALANCE"]+1}"] = "Loans with YTD forebearance balances not converting"
-            sheetname[f"F{list_with_value["FOREBEARANCEBALANCE"]+1}"] = defaultvalue(row[1])
-        if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-            if updateException(row[1])=='Y':
-                sheetname[f"A{list_with_value["FOREBEARANCEBALANCE"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["FOREBEARANCEBALANCE"]+2}"] = defaultvalue(row[3])
-            else:
-                sheetname[f"A{list_with_value["FOREBEARANCEBALANCE"]+2}"] = row[2].capitalize()
-                sheetname[f"F{list_with_value["FOREBEARANCEBALANCE"]+2}"] = defaultvalue(row[3])
-        if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-            if updateException(row[2])=='Y' and updateException(row[3])=='Y':
-                sheetname[f"A{list_with_value["FOREBEARANCEBALANCE"]+3}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["FOREBEARANCEBALANCE"]+3}"] = defaultvalue(row[5])
-            else:
-                sheetname[f"A{list_with_value["FOREBEARANCEBALANCE"]+2}"] = row[4].capitalize()
-                sheetname[f"F{list_with_value["FOREBEARANCEBALANCE"]+2}"] = defaultvalue(row[5])
-        if updateException(row[6])=='Y' and updateException(row[7])=='Y':
-            if updateException(row[4])=='Y' and updateException(row[5])=='Y':
-                sheetname[f"A{list_with_value["FOREBEARANCEBALANCE"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["FOREBEARANCEBALANCE"]+4}"] = defaultvalue(row[7])
-            else:
-                sheetname[f"A{list_with_value["FOREBEARANCEBALANCE"]+4}"] = row[6].capitalize()
-                sheetname[f"F{list_with_value["FOREBEARANCEBALANCE"]+4}"] = defaultvalue(row[7])
-         #balance the exception 
-        sheetname[f"H{list_with_value["FOREBEARANCEBALANCE"]+1}"] = F"= {list_with_variance["FOREBEARANCEBALANCE"]}-{f"F{list_with_value["FOREBEARANCEBALANCE"]+1}"}-{f"F{list_with_value["FOREBEARANCEBALANCE"]+2}"}-{f"F{list_with_value["FOREBEARANCEBALANCE"]+3}"}" 
-
-        sheetname[f"H{list_with_value["FOREBEARANCEBALANCE"]+1}"].number_format = formattingAmount 
         
 
 cursor.close()
@@ -1943,7 +883,7 @@ conn.close()
 #format the currency amt for exception section
 print("Number Format - exeception section")
 for row in range(int(keys['startCell']),countCell):
-     sheetname[f"F{row}"].number_format = formattingAmount  
+     sheetname[f"E{row}"].number_format = formattingAmount  
  
 
 
@@ -2105,19 +1045,20 @@ sheettab =  wb["Cover Sheet"]
 
 signTab =  sheettab.max_row + 4 
 
-print(f"signTab >>>>{signTab} ")
+print(f"signTab >>>>{signTab} >>>>>>>>adding signature and date ")
 
 sheettab[f"A{signTab}"] = "SIGNED:" 
 
-for row in sheetname[f'B{signTab}:D{signTab}']:
+for row in sheetname[f'B{signTab}:C{signTab}']:
     for expl_top_cell in row:
         expl_top_cell.border = bottom_only_border  
 
-sheettab[f"E{signTab}"] = "DATE:"
+sheettab[f"D{signTab}"] = "DATE:"
 
-for row in sheetname[f'F{signTab}:H{signTab}']:
+for row in sheetname[f'E{signTab}:G{signTab}']:
     for expl_top_cell in row:
         expl_top_cell.border = bottom_only_border  
+ 
 
 wb.save(f"{keys["workbookFilename"]}.xlsx ")
 
