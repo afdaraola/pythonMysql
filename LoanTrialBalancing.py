@@ -7,6 +7,7 @@ from openpyxl.styles import Alignment
 from openpyxl.styles import Font,PatternFill,Border, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.comments import Comment
+from openpyxl.drawing.image import Image
 import pymysql
 import mysql.connector
 import re
@@ -22,7 +23,9 @@ print('start calling up the excel')
 os.chdir("C:\\Users\\daram\\pythonscripts")
 
 #display working directory
-print(os.getcwd())
+print(os.getcwd()) 
+
+
 
 #extract parameters from property file 
 seperator="=="
@@ -50,7 +53,13 @@ grey_fill = PatternFill(start_color="D3D3D3", end_color="D3D3D3", fill_type="lig
 
 grey_fill_excptn_area = PatternFill(start_color="d4ebf2", end_color="d4ebf2", fill_type="solid")
 
-green_fill = PatternFill(start_color="D3D3D3", end_color="D3D3D3", fill_type="lightUp")
+green_fill = PatternFill(start_color="0099CC00", end_color="0099CC00", fill_type="lightTrellis")
+
+red_fill = PatternFill(start_color="00FF6600", end_color="00FF6600", fill_type="lightTrellis")
+
+fill_blank = PatternFill(start_color="00FFFFFF", end_color= "00FFFFFF", fill_type="solid")
+
+
 
 #define default value
 def defaultvalue(x):
@@ -59,6 +68,17 @@ def defaultvalue(x):
 #get the acctive sheet 
 sheetname = wb["Cover Sheet"] 
 
+#add logo 
+sheetname.row_dimensions[1].height = 40
+img = Image("Fiserv_log.jpg")
+# Resize the image (adjust dimensions as needed)
+img.width =400 #width in Pixels
+img.height = 50 #height in pixels
+#img.anchor ="B1"
+ 
+sheetname.merge_cells("B1:C1")
+# Add the image to a specific cell
+sheetname.add_image(img,'B1')
 
 # Define border styles
 top_border = Border(
@@ -78,6 +98,10 @@ bottom_only_border = Border(
     bottom=Side(style='medium')
     )
 
+bottom_only_border_thin = Border(
+    bottom=Side(style='thin')
+    )
+
 # Define border styles
 thick_border = Border(
     left=Side(style='medium'),
@@ -94,12 +118,37 @@ thin_border = Border(
     bottom=Side(style='thin')
     )
 
+doble_border = Border( 
+   # left=Side(style='double'),
+   # right=Side(style='double'),
+    top=Side(style='double'),
+    bottom=Side(style='double')
+    )
+
+# Define border styles
+left_border = Side(border_style='double')
+
+# Function to add borders without overriding existing ones
+def add_border(cell, left=None, right=None, top=None, bottom=None):
+    current_border = cell.border
+
+    # Preserve existing borders and add new ones
+    cell.border = Border(
+        left=left if left else current_border.left,
+        right=right if right else current_border.right,
+        top=top if top else current_border.top,
+        bottom=bottom if bottom else current_border.bottom,
+    )
+
+
+
 #display working directory
 print(os.getcwd())
 
 # Apply bold formatting to the cell
 bold_font = Font(bold=True)
 
+formattingAmountEx = keys['formattex']
 formattingAmount = keys['formatt']
 font_size = Font(size=50)
 #define custant 
@@ -114,8 +163,24 @@ comment = Comment(comment_text,author)
 
 # Add the comment to the cell
 sheetname['E4'].comment = comment
+ 
+ #fill blank btw row 4 -5
+for row in sheetname['A4:G5']:
+    for cell in row: 
+        cell.fill = fill_blank
 
+#border the line below 3
+for row in sheetname['A3:G3']:
+    for cell in row: 
+        cell.border = bottom_only_border_thin  
 
+#border the line below 4
+for row in sheetname['A5:G5']:
+    for cell in row: 
+        cell.border = bottom_only_border_thin 
+
+#border the line below G4 
+sheetname['G4'].border = bottom_only_border_thin
 
 print("Number format parttern --> "+formattingAmount)
 
@@ -124,10 +189,10 @@ print("Number format parttern --> "+formattingAmount)
 sheetname.merge_cells("A2:G2")
  #set title 
 cell2 = sheetname['A2']
-cell2.font = Font(name="Aptos Narrow", size=20)
+cell2.font = Font(name="Aptos Narrow", size=12)
 
 sheetname['A2'] = "Loan Conversion balance Sheet" 
-sheetname.row_dimensions[2].height = 30
+sheetname.row_dimensions[2].height = 20
  # Center-align the content of the cell
 sheetname['A2'].alignment = alignment
  
@@ -138,30 +203,32 @@ cell_range = sheetname['A2:G2']
 # Apply the border to each cell in the range
 for row in sheetname['A7:G7']:
     for cell in row:
-        cell.border = thin_border
+        cell.border = doble_border
         cell.fill = grey_fill
 
 #fill the title 
 for row in cell_range:
     for cell in row:
         cell.fill = grey_fill
+        cell.border = doble_border
+#end of the cell BORDERS
+sheetname['H2'].border = left_border
 
 sheetname.row_dimensions[3].height = 25
 sheetname.row_dimensions[5].height = 25
-sheetname.row_dimensions[6].height = 25
 
  #set parameters 
-sheetname['A3'] = "CLIENT NAME:"
+sheetname['A3'] = "INSTITUTION NAME:"
 sheetname['B3'] = keys['clientname']  
 sheetname['D3'] = "CONVERSION/TAPE DATE:" 
 sheetname['G3']=keys['conversiondate']
-sheetname['D4'] = "ACCRUED THROUGH DATE:" 
+sheetname['D4'] = "Accrued Through Date:" 
 sheetname['G4']=keys['accruedthrough']
 
  
 
-sheetname['A5'] = "BALANCED BY:" 
-sheetname['B5']=keys['balancedby']
+sheetname['A5'] = f"BALANCED BY:  {keys['balancedby']}" 
+#sheetname['B5']=keys['balancedby']
 if keys['ismerger'] == "Y":
     sheetname['A6']= "MANAGER BRANCH:" 
     sheetname['B6']=keys['branch']
@@ -196,8 +263,7 @@ sheetname['F7'] = "VARIANCES- SEE EXPLANATIONS BELOW"
 sheetname['F7'].font = bold_font
 # Center-align the content of the cell
 sheetname['F7'].alignment = alignment_with_wrap
-sheetname.row_dimensions[7].height = 35
-
+sheetname.row_dimensions[7].height = 30
  
 list_with_variance={}
 tRow = 8 
@@ -623,7 +689,25 @@ for idx, col in enumerate(sheetname.columns, 1):
 
 
 #tracking the last exception cell 
-countCell = int(keys['startCell'])
+countCell = sheetname.max_row + 4 #int(keys['startCell']) 
+fillCount = countCell-4
+#fill black between bal category and exceptions explaination condition 
+for row in sheetname[f"A{fillCount}:G{fillCount+3}"]:
+    for cell in row: 
+        cell.fill = fill_blank
+
+for doubleBoarder in sheetname[f"B8:B{fillCount-1}"]:
+    for cell in doubleBoarder: 
+        add_border(cell,left_border)  
+ 
+for doubleBoarder in sheetname[f"D8:D{fillCount-1}"]:
+    for cell in doubleBoarder: 
+        add_border(cell,left_border)  
+
+for doubleBoarder in sheetname[f"H7:H{fillCount-1}"]:
+    for cell in doubleBoarder: 
+        add_border(cell,left_border)
+
 
 global_countcell = 0
 #populating the exceptions
@@ -649,6 +733,10 @@ def update_the_exception_condition(p_countCell, p_taskitems,p_bal_type, p_increm
         for expl_top_cell in prow:
             expl_top_cell.border = top_border 
             expl_top_cell.fill = grey_fill_excptn_area 
+
+    for pfill in sheetname[f"A{global_countcell-3}": f"G{global_countcell-1}"]:
+        for fill_the_cell in pfill: 
+            fill_the_cell.fill = fill_blank 
 
 
 
@@ -679,7 +767,7 @@ for row in range(8, countCell-4):
         print(Taskname +" Variance# " + str(add_Dmpdata_minus_dna_cell))
 
         if not add_Dmpdata_minus_dna_cell ==0:
-            sheetname[f"G{row}"].fill = green_fill
+            #sheetname[f"G{row}"].fill = green_fill  
             mytable = str.maketrans("("," ")
             print(f"{Taskno.translate(mytable)}  {Taskname}")
             taskitems=f"{Taskno.translate(mytable)}  {Taskname}"
@@ -869,7 +957,7 @@ for row in results:
             #balance the exception 
             sheetname[f"G{list_with_value[key]+1}"] = F"= {list_with_variance[key]}-{f"E{list_with_value[key]+1}"}-{f"E{list_with_value[key]+2}"}-{f"E{list_with_value[key]+3}"}" 
 
-            sheetname[f"G{list_with_value[key]+1}"].number_format = formattingAmount 
+            sheetname[f"G{list_with_value[key]+1}"].number_format = formattingAmountEx 
             
             #print("list_of_exception_position ==========", list_of_exception_position)
         
@@ -882,7 +970,8 @@ conn.close()
 
 #format the currency amt for exception section
 print("Number Format - exeception section")
-for row in range(int(keys['startCell']),countCell):
+for row in range(int(keys['startCell']),sheetname.max_row):
+     print(f"format amount area, E{row} ")
      sheetname[f"E{row}"].number_format = formattingAmount  
  
 
@@ -1044,6 +1133,17 @@ conn.close()
 sheettab =  wb["Cover Sheet"]
 
 signTab =  sheettab.max_row + 4 
+maxColumn =  sheettab.max_column 
+
+#fill black cell after exceptions explaination condition 
+for row in sheetname[f"A{signTab -3}:zz{signTab+200}"]:
+    for cell in row: 
+        cell.fill = fill_blank
+
+#fill black cell after exceptions explaination condition 
+for row in sheetname[f"H1:zz{signTab -3}"]:
+    for cell in row: 
+        cell.fill = fill_blank
 
 print(f"signTab >>>>{signTab} >>>>>>>>adding signature and date ")
 
