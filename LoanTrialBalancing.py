@@ -128,6 +128,13 @@ doble_border = Border(
 # Define border styles
 left_border = Side(border_style='double')
 
+left_border_none = Side(border_style=None) 
+
+
+top=Side(style='thin')
+bottom=Side(style='thin')
+    
+
 # Function to add borders without overriding existing ones
 def add_border(cell, left=None, right=None, top=None, bottom=None):
     current_border = cell.border
@@ -394,12 +401,34 @@ for row in sheetname[f'A{tRow+2}:G{tRow+2}']:
     for prin_top_cell in row:
         prin_top_cell.border = bottom_border  
 
+def def_switch_amt(value):
+    return None if value==0 else value
 
-def update_the_dmpdata_and_DNA_value(p_workbook_row, P_increment_row, p_source_data, p_dmpSum, p_dnasum):
-    sheetname[f'B{p_workbook_row + P_increment_row}'] = p_source_data
-    sheetname[f'C{p_workbook_row + P_increment_row}'] = p_dmpSum
+
+
+
+def update_the_dmpdata_and_DNA_value(p_workbook_row, P_increment_row, p_source_data, p_dmpSum,p_dnasum):
+    if p_source_data is not None:
+        sheetname[f'B{p_workbook_row + P_increment_row}'] = p_source_data
+    if p_dmpSum != 0:
+        sheetname[f'C{p_workbook_row + P_increment_row}'] = p_dmpSum
+
     sheetname[f'E{p_workbook_row + P_increment_row}'] = p_dnasum
 
+
+def update_the_dmpdata_and_DNA_value_lessthan3Major(p_workbook_row, P_increment_row, p_source_data, p_dmpSum, 
+                                     p_dnasum,p_incr_dmp=None,p_incr_source=None):
+    if p_incr_source ==P_increment_row and p_source_data is not None:
+        sheetname[f'B{p_workbook_row + P_increment_row}'] = p_source_data
+    elif p_source_data is not None:
+        sheetname[f'B{p_workbook_row + p_incr_source}'] = p_source_data
+
+    if p_incr_dmp==P_increment_row and p_dmpSum !=0:
+        sheetname[f'C{p_workbook_row + P_increment_row}'] = p_dmpSum
+    elif p_dmpSum != 0:
+        sheetname[f'C{p_workbook_row + p_incr_dmp}'] = p_dmpSum
+    #DNA Major follow the same format
+    sheetname[f'E{p_workbook_row + P_increment_row}'] = p_dnasum
 
 #Connection to DB 
 print("Connection to DB.....")
@@ -442,6 +471,16 @@ dnaSumFee=0
 dmpAmtFee=0 
 dmpAmtCost=0 
 dnaSumCost=0
+dmpdatayn='N' 
+dmpdatayn_step_one='N'
+counter_invest=0
+counterYtdInt=0
+counter_chgoff=0
+counter_lip=0
+counter_part=0
+counter_shad=0
+counter_unap=0
+counter_frbr=0
  
 # Print the results
 for row in results:
@@ -478,14 +517,32 @@ for row in results:
         if row[4]=='MTG':
             update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
     elif row[1] =='LOANSINPROCESS':
+        if counter_lip == 0 and dmpdatayn =='Y' or dmpdatayn_step_one=='Y':
+            #reset 
+            dmpdatayn ='N'
+            dmpdatayn_step_one='N'
+        counter_lip=counter_lip + 1
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['LOANSINPROCESS'][1:])
         if row[4]=='CML':
+            if row[2] is not None:
+                dmpdatayn='Y'
             update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
-        if row[4]=='CNS':
-            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
-        if row[4]=='MTG':
-            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+        elif row[4]=='CNS':
+            if row[2] is not None:
+                dmpdatayn_step_one='Y'
+            if dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 1, row[2], row[3], row[5],0,0)
+        elif row[4]=='MTG':   
+            if dmpdatayn_step_one=='Y':      
+                update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+            elif dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],1,1)
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],0,0)
+
     elif row[1] =='LATECHARGES':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['LATECHARGES'][1:])
@@ -533,51 +590,146 @@ for row in results:
         if row[4]=='MLN':
             update_the_dmpdata_and_DNA_value(lRow, 3, row[2], row[3], row[5])
     elif row[1] =='CHARGEOFFBALANCE':
+        if counter_chgoff == 0 and dmpdatayn =='Y' or dmpdatayn_step_one=='Y':
+            #reset 
+            dmpdatayn ='N'
+            dmpdatayn_step_one='N'
+        counter_chgoff=counter_chgoff + 1
+
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['CHARGEOFFBALANCE'][1:])
         if row[4]=='CML':
+            if row[2] is not None:
+                dmpdatayn='Y'
             update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
-        if row[4]=='CNS':
-            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
-        if row[4]=='MTG':
-            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+        elif row[4]=='CNS':
+            if row[2] is not None:
+                dmpdatayn_step_one='Y'
+            if dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 1, row[2], row[3], row[5],0,0)
+        elif row[4]=='MTG':   
+            if dmpdatayn_step_one=='Y':      
+                update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+            elif dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],1,1)
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],0,0)
 
     elif row[1] =='UNAPPLIEDBALANCE':
+        if counter_unap == 0 and dmpdatayn =='Y' or dmpdatayn_step_one=='Y':
+            #reset 
+            dmpdatayn ='N'
+            dmpdatayn_step_one='N'
+        counter_unap=counter_unap + 1
+
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['UNAPPLIEDBALANCE'][1:])
         if row[4]=='CML':
+            if row[2] is not None:
+                dmpdatayn='Y'
             update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
-        if row[4]=='CNS':
-            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
-        if row[4]=='MTG':
-            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+        elif row[4]=='CNS':
+            if row[2] is not None:
+                dmpdatayn_step_one='Y'
+            if dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 1, row[2], row[3], row[5],0,0)
+        elif row[4]=='MTG':   
+            if dmpdatayn_step_one=='Y':      
+                update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+            elif dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],1,1)
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],0,0)
+
     elif row[1] =='INVESTORBALANCE':
+        if counter_invest == 0 and dmpdatayn =='Y' or dmpdatayn_step_one=='Y':
+            #reset 
+            dmpdatayn ='N'
+            dmpdatayn_step_one='N'
+        counter_invest=counter_invest + 1
+
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['INVESTORBALANCE'][1:])
         if row[4]=='CML':
+            if row[2] is not None:
+                dmpdatayn='Y'
             update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
-        if row[4]=='CNS':
-            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
-        if row[4]=='MTG':
-            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+        elif row[4]=='CNS':
+            if row[2] is not None:
+                dmpdatayn_step_one='Y'
+            if dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 1, row[2], row[3], row[5],0,0)
+        elif row[4]=='MTG':   
+            if dmpdatayn_step_one=='Y':      
+                update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+            elif dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],1,1)
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],0,0)
+
     elif row[1] =='PARTICIPATION':
+        if counter_part == 0 and dmpdatayn =='Y' or dmpdatayn_step_one=='Y':
+            #reset 
+            dmpdatayn ='N'
+            dmpdatayn_step_one='N'
+        counter_part=counter_part + 1
+
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['PARTICIPATION'][1:])
         if row[4]=='CML':
+            if row[2] is not None:
+                dmpdatayn='Y'
             update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
-        if row[4]=='CNS':
-            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
-        if row[4]=='MTG':
-            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+        elif row[4]=='CNS':
+            if row[2] is not None:
+                dmpdatayn_step_one='Y'
+            if dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 1, row[2], row[3], row[5],0,0)
+        elif row[4]=='MTG':   
+            if dmpdatayn_step_one=='Y':      
+                update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+            elif dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],1,1)
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],0,0)
+
     elif row[1] =='YTDINTEREST':
+        if counterYtdInt == 0 and dmpdatayn =='Y' or dmpdatayn_step_one=='Y':
+            #reset 
+            dmpdatayn ='N'
+            dmpdatayn_step_one='N'
+        counterYtdInt=counterYtdInt + 1
+
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['YTDINTEREST'][1:])
+        print(f"YTDINTEREST dmpdatayn - {dmpdatayn} - dmpdatayn_step_one {dmpdatayn_step_one} ")
         if row[4]=='CML':
+            if row[2] is not None:
+                dmpdatayn='Y'
             update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
-        if row[4]=='CNS':
-            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
-        if row[4]=='MTG':
-            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+        elif row[4]=='CNS':
+            if row[2] is not None:
+                dmpdatayn_step_one='Y'
+            if dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 1, row[2], row[3], row[5],0,0)
+        elif row[4]=='MTG':   
+            if dmpdatayn_step_one=='Y':      
+                update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+            elif dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],1,1)
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],0,0)
+
     elif row[1] =='YTDLATECHARGEPAID':
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['YTDLATECHARGEPAID'][1:])
@@ -631,23 +783,59 @@ for row in results:
                 sheetname[f'E{lRow}'] = dnaSumypp 
 
     elif row[1] =='SHADOWACCOUNTINGIPTP':
+        if counter_shad == 0 and dmpdatayn =='Y' or dmpdatayn_step_one=='Y':
+            #reset 
+            dmpdatayn ='N'
+            dmpdatayn_step_one='N'
+        counter_shad=counter_shad + 1
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['SHADOWACCOUNTINGIPTP'][1:])
         if row[4]=='CML':
+            if row[2] is not None:
+                dmpdatayn='Y'
             update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
-        if row[4]=='CNS':
-            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
-        if row[4]=='MTG':
-            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+        elif row[4]=='CNS':
+            if row[2] is not None:
+                dmpdatayn_step_one='Y'
+            if dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 1, row[2], row[3], row[5],0,0)
+        elif row[4]=='MTG':   
+            if dmpdatayn_step_one=='Y':      
+                update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+            elif dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],1,1)
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],0,0)
+
     elif row[1] =='FOREBEARANCEBALANCE':
+        if counter_frbr == 0 and dmpdatayn =='Y' or dmpdatayn_step_one=='Y':
+            #reset 
+            dmpdatayn ='N'
+            dmpdatayn_step_one='N'
+        counter_frbr=counter_frbr + 1
+
         print("BAL CATEGORY ->>", row[1] , row[4])
         lRow = int(list_with_variance['FOREBEARANCEBALANCE'][1:])
         if row[4]=='CML':
+            if row[2] is not None:
+                dmpdatayn='Y'
             update_the_dmpdata_and_DNA_value(lRow, 0, row[2], row[3], row[5])
-        if row[4]=='CNS':
-            update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
-        if row[4]=='MTG':
-            update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+        elif row[4]=='CNS':
+            if row[2] is not None:
+                dmpdatayn_step_one='Y'
+            if dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value(lRow, 1, row[2], row[3], row[5])
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 1, row[2], row[3], row[5],0,0)
+        elif row[4]=='MTG':   
+            if dmpdatayn_step_one=='Y':      
+                update_the_dmpdata_and_DNA_value(lRow, 2, row[2], row[3], row[5])
+            elif dmpdatayn=='Y':
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],1,1)
+            else:
+                update_the_dmpdata_and_DNA_value_lessthan3Major(lRow, 2, row[2], row[3], row[5],0,0)
     
 
 else:
@@ -686,8 +874,6 @@ for idx, col in enumerate(sheetname.columns, 1):
     sheetname.column_dimensions[get_column_letter(idx)].auto_size = True
 
 
-
-
 #tracking the last exception cell 
 countCell = sheetname.max_row + 4 #int(keys['startCell']) 
 fillCount = countCell-4
@@ -696,6 +882,7 @@ for row in sheetname[f"A{fillCount}:G{fillCount+3}"]:
     for cell in row: 
         cell.fill = fill_blank
 
+#apply the double borders 
 for doubleBoarder in sheetname[f"B8:B{fillCount-1}"]:
     for cell in doubleBoarder: 
         add_border(cell,left_border)  
@@ -705,6 +892,10 @@ for doubleBoarder in sheetname[f"D8:D{fillCount-1}"]:
         add_border(cell,left_border)  
 
 for doubleBoarder in sheetname[f"H7:H{fillCount-1}"]:
+    for cell in doubleBoarder: 
+        add_border(cell,left_border)
+
+for doubleBoarder in sheetname[f"F8:F{fillCount-1}"]:
     for cell in doubleBoarder: 
         add_border(cell,left_border)
 
@@ -734,9 +925,9 @@ def update_the_exception_condition(p_countCell, p_taskitems,p_bal_type, p_increm
             expl_top_cell.border = top_border 
             expl_top_cell.fill = grey_fill_excptn_area 
 
-    for pfill in sheetname[f"A{global_countcell-3}": f"G{global_countcell-1}"]:
-        for fill_the_cell in pfill: 
-            fill_the_cell.fill = fill_blank 
+  #  for pfill in sheetname[f"A{global_countcell-3}": f"G{global_countcell-1}"]:
+  #     for fill_the_cell in pfill: 
+  #        fill_the_cell.fill = fill_blank 
 
 
 
@@ -973,6 +1164,31 @@ print("Number Format - exeception section")
 for row in range(int(keys['startCell']),sheetname.max_row):
      print(f"format amount area, E{row} ")
      sheetname[f"E{row}"].number_format = formattingAmount  
+ 
+#add double border to the exception explaination areas 
+start_cell =int(keys['startCell']) - 1
+end_cell = sheetname.max_row-1
+for doubleBoarderEx in sheetname[f"E{start_cell}:E{end_cell}"]:
+    for cell in doubleBoarderEx: 
+        add_border(cell,left_border)
+
+for doubleBoarderEx in sheetname[f"F{start_cell}:F{end_cell}"]:
+    for cell in doubleBoarderEx: 
+        add_border(cell,left_border)
+
+for doubleBoarderEx in sheetname[f"H{start_cell}:H{end_cell+1}"]:
+    for cell in doubleBoarderEx: 
+        add_border(cell,left_border)
+
+#fill black  in the exceptions explaination areas function
+def add_fill_blank_vertical_line(pCell_start,pcell_end, p_start_cell, p_end_cell, p_top, p_bottom):
+    for row in sheetname[f"{pCell_start}{p_start_cell}:{pcell_end}{p_end_cell}"]:
+        for cell in row: 
+            add_border(cell,None,None,p_top,p_bottom)
+
+
+add_fill_blank_vertical_line('A','G',start_cell,end_cell,top,bottom)
+
  
 
 
